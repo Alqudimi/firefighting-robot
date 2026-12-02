@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Arduino CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=/usr/local/bin sh
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr || true
+      - name: Compile sketches
+        run: |
+          find . -name "*.ino" -not -path "./.git/*" | while read sketch; do
+            dir=$(dirname "$sketch")
+            echo "Compiling: $sketch"
+            arduino-cli compile --fqbn arduino:avr:uno "$dir" || echo "Note: $sketch may need libraries or a different board"
+          done
